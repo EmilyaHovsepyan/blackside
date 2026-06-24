@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coin Flip — BetKing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:          #07100a;
+            --card-bg:     #101e14;
+            --gold:        #c9a84c;
+            --gold-soft:   #d4b86a;
+            --crimson:     #8e1b2a;
+            --crimson-h:   #a52132;
+            --text:        #e2d4b4;
+            --text-dim:    #6a8a72;
+            --input-bg:    #0b180e;
+            --input-br:    #1c3c24;
+            --input-focus: #2a5535;
+        }
+
+        body {
+            min-height: 100vh;
+            background-color: var(--bg);
+            background-image:
+                radial-gradient(ellipse 70% 45% at 50% 0%, rgba(142,27,42,0.10), transparent),
+                repeating-linear-gradient( 45deg, rgba(255,255,255,0.014) 0, rgba(255,255,255,0.014) 1px, transparent 0, transparent 50%),
+                repeating-linear-gradient(-45deg, rgba(255,255,255,0.014) 0, rgba(255,255,255,0.014) 1px, transparent 0, transparent 50%);
+            background-size: 100% 100%, 16px 16px, 16px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 28px 16px 52px;
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+        }
+
+        /* ── HUD ───────────────────────────────────────────── */
+        .hud {
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+        }
+
+        .hud-brand {
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 0.14em;
+        }
+
+        .balance-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--card-bg);
+            border: 1px solid rgba(201,168,76,0.32);
+            border-radius: 2px;
+            padding: 7px 16px;
+            box-shadow: 0 0 0 5px rgba(201,168,76,0.04);
+        }
+
+        .balance-label {
+            font-size: 9px;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
+
+        .balance-sep {
+            width: 1px;
+            height: 13px;
+            background: rgba(201,168,76,0.22);
+        }
+
+        #balance {
+            font-family: 'Cinzel', serif;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--gold);
+            transition: color 0.3s;
+        }
+
+        /* ── Game panel ────────────────────────────────────── */
+        .panel {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border: 1px solid rgba(201,168,76,0.42);
+            border-radius: 3px;
+            padding: 48px 36px 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            box-shadow:
+                0 0 0 6px rgba(201,168,76,0.04),
+                0 28px 72px rgba(0,0,0,0.85),
+                inset 0 1px 0 rgba(201,168,76,0.07);
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            inset: 7px;
+            border: 1px solid rgba(201,168,76,0.10);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+
+        /* ── Coin ──────────────────────────────────────────── */
+        .coin-stage {
+            perspective: 800px;
+        }
+
+        .coin {
+            width: 154px;
+            height: 154px;
+            position: relative;
+            transform-style: preserve-3d;
+            /* set by JS on init — keeps transform list consistent */
+        }
+
+        .coin-face {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Cinzel', serif;
+            font-size: 62px;
+            font-weight: 700;
+            color: var(--crimson);
+            border: 4px solid #a87218;
+            background: radial-gradient(circle at 38% 32%, #f7e878 0%, #d4a83a 40%, #8c6218 70%, #5a3e10 100%);
+            box-shadow:
+                inset -5px -5px 16px rgba(0,0,0,0.55),
+                inset  5px  5px 14px rgba(255,240,140,0.20),
+                inset 0 0 0 8px rgba(0,0,0,0.07),
+                0 0 22px rgba(201,168,76,0.28);
+        }
+
+        .coin-face-back {
+            transform: rotateY(180deg);
+            background: radial-gradient(circle at 62% 68%, #f7e878 0%, #d4a83a 40%, #8c6218 70%, #5a3e10 100%);
+        }
+
+        /* ── Sections ──────────────────────────────────────── */
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .field-label {
+            font-size: 9.5px;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
+
+        /* ── Pick buttons ──────────────────────────────────── */
+        .pick-row {
+            display: flex;
+            gap: 20px;
+        }
+
+        .pick-btn {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            border: 2px solid rgba(201,168,76,0.26);
+            background: var(--input-bg);
+            font-family: 'Cinzel', serif;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: all 0.18s ease;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+        }
+
+        .pick-btn:hover:not(:disabled) {
+            border-color: rgba(201,168,76,0.55);
+            color: var(--gold);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+
+        .pick-btn.active {
+            border-color: var(--gold);
+            background: rgba(201,168,76,0.09);
+            color: var(--gold);
+            box-shadow:
+                0 0 0 4px rgba(201,168,76,0.14),
+                0 6px 22px rgba(0,0,0,0.5);
+        }
+
+        .pick-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20%      { transform: translateX(-7px); }
+            40%      { transform: translateX( 7px); }
+            60%      { transform: translateX(-5px); }
+            80%      { transform: translateX( 5px); }
+        }
+        .shake { animation: shake 0.38s ease; }
+
+        /* ── Bet input ─────────────────────────────────────── */
+        #betInput {
+            width: 120px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-br);
+            border-radius: 2px;
+            padding: 9px 12px;
+            font-family: 'Cinzel', serif;
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--gold);
+            text-align: center;
+            outline: none;
+            transition: border-color 0.18s, box-shadow 0.18s;
+            appearance: textfield; 
+            -moz-appearance: textfield;
+        }
+        #betInput::-webkit-inner-spin-button,
+        #betInput::-webkit-outer-spin-button { -webkit-appearance: none; }
+        #betInput::placeholder { color: rgba(106,138,114,0.4); }
+        #betInput:focus {
+            border-color: var(--input-focus);
+            box-shadow: 0 0 0 3px rgba(42,85,53,0.28);
+        }
+
+        /* ── Flip button ───────────────────────────────────── */
+        #flipBtn {
+            width: 100%;
+            max-width: 240px;
+            padding: 13px 20px;
+            background: var(--crimson);
+            border: none;
+            border-radius: 2px;
+            font-family: 'Cinzel', serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.20em;
+            text-transform: uppercase;
+            color: #f5eddf;
+            cursor: pointer;
+            box-shadow: 0 6px 30px rgba(142,27,42,0.38);
+            transition: background 0.18s, box-shadow 0.18s, transform 0.1s;
+        }
+
+        #flipBtn:hover:not(:disabled) {
+            background: var(--crimson-h);
+            box-shadow: 0 8px 40px rgba(142,27,42,0.55);
+        }
+
+        #flipBtn:active:not(:disabled) { transform: translateY(1px); }
+
+        #flipBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* ── Result message ────────────────────────────────── */
+        #result {
+            min-height: 22px;
+            font-family: 'Cinzel', serif;
+            font-size: 15px;
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.32s, transform 0.32s;
+        }
+
+        #result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #result.win  { color: #6bdb80; }
+        #result.lose { color: #d45b6a; }
+
+        @media (max-width: 440px) {
+            .panel { padding: 36px 18px 34px; gap: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ── HUD ── -->
+    <div class="hud">
+        <div class="hud-brand">BetKing</div>
+        <div class="balance-chip">
+            <span class="balance-label">Balance</span>
+            <span class="balance-sep"></span>
+            <span id="balance">${{ .Balance }}</span>
+        </div>
+    </div>
+
+    <!-- ── Game panel ── -->
+    <div class="panel">
+
+        <!-- Coin -->
+        <div class="coin-stage">
+            <div class="coin" id="coin">
+                <div class="coin-face coin-face-front">R</div>
+                <div class="coin-face coin-face-back">W</div>
+            </div>
+        </div>
+
+        <!-- Pick R or W -->
+        <div class="field-group">
+            <span class="field-label">Your Pick</span>
+            <div class="pick-row" id="pickRow">
+                <button class="pick-btn" data-value="R">R</button>
+                <button class="pick-btn" data-value="W">W</button>
+            </div>
+        </div>
+
+        <!-- Bet amount -->
+        <div class="field-group">
+            <span class="field-label">Bet Amount</span>
+            <input type="number" id="betInput" value="100" min="1" />
+        </div>
+
+        <!-- Flip -->
+        <button id="flipBtn">Flip the Coin</button>
+
+        <!-- Result -->
+        <div id="result"></div>
+
+    </div>
+
+<script>
+    // ── State ────────────────────────────────────────────────────────────────
+    let coinResult         = null;  // 'R' or 'W'  ← send this to the backend
+    let userPick           = null;  // 'R' or 'W'
+    let balance = parseInt("{{.Balance}}", 10);
+    let isFlipping         = false;
+    let cumulativeRotation = 0;     // total Y degrees — never resets, ensures correct face
+
+    // ── DOM ──────────────────────────────────────────────────────────────────
+    const coin      = document.getElementById('coin');
+    const flipBtn   = document.getElementById('flipBtn');
+    const resultEl  = document.getElementById('result');
+    const balanceEl = document.getElementById('balance');
+    const betInput  = document.getElementById('betInput');
+    const pickRow   = document.getElementById('pickRow');
+
+    // Set consistent initial transform (keeps function list stable for transitions)
+    coin.style.transform = 'rotateY(0deg) rotateX(8deg)';
+    const username = "{{.Username}}"
+
+    const ws = new WebSocket("ws://" + window.location.host + "/ws/" + username);
+
+
+    let resolveFlip = null
+
+    ws.onopen = () => {
+        console.log("connected")
+    }
+
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data)
+
+        console.log("server", data)
+
+        if (data.type === "bet_result") {
+            balance = data.balance
+            bet = data.bet
+
+            if (data.won) {
+                showResult(`♠  You won! +$${bet.toLocaleString()}`, 'win');
+            } else {
+                showResult(`♦  You lost. −$${bet.toLocaleString()}`, 'lose');
+            }
+
+            if (resolveFlip) {
+                resolveFlip()
+                resolveFlip = null
+            }
+        }
+
+        if (data.type == "room_player") {
+            console.log(data.player)
+        }
+    }
+
+
+    // ── Pick selection ───────────────────────────────────────────────────────
+    document.querySelectorAll('.pick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (isFlipping) return;
+            document.querySelectorAll('.pick-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            userPick = btn.dataset.value;
+        });
+    });
+
+    // ── Flip handler ─────────────────────────────────────────────────────────
+    flipBtn.addEventListener('click', () => {
+        if (isFlipping) return;
+
+        // Must pick a side
+        if (!userPick) {
+            pickRow.classList.remove('shake');
+            void pickRow.offsetWidth;        // reflow restarts animation
+            pickRow.classList.add('shake');
+            return;
+        }
+
+        // Validate bet
+        const bet = parseInt(betInput.value, 10);
+        if (isNaN(bet) || bet < 1) { betInput.focus(); return; }
+        if (bet > balance) {
+            showResult('Insufficient balance.', 'lose');
+            return;
+        }
+
+        // Lock UI
+        isFlipping = true;
+        flipBtn.disabled = true;
+        document.querySelectorAll('.pick-btn').forEach(b => b.disabled = true);
+        resultEl.className = 'result';
+        resultEl.textContent = '';
+
+        // ── Determine outcome ─────────────────────────────────────────────
+        //    R = front face (rotateY % 360 === 0°)
+        //    W = back  face (rotateY % 360 === 180°)
+        coinResult = Math.random() < 0.5 ? 'R' : 'W';   // stored for backend
+
+        const currentFaceAngle = ((cumulativeRotation % 360) + 360) % 360;
+        const targetFaceAngle  = coinResult === 'R' ? 0 : 180;
+
+        // Degrees to add so we land on the right face
+        let delta = (targetFaceAngle - currentFaceAngle + 360) % 360;
+        if (delta === 0) delta = 360;   // already correct side — still spin a full rotation
+
+        // 5 full 360° spins for dramatic effect + precise landing angle
+        cumulativeRotation += 5 * 360 + delta;
+
+        // ── Animate ───────────────────────────────────────────────────────
+        coin.style.transition = 'transform 2.2s cubic-bezier(0.33, 0.01, 0.55, 0.99)';
+        coin.style.transform  = `rotateY(${cumulativeRotation}deg) rotateX(8deg)`;
+
+        // ── Resolve after animation ───────────────────────────────────────
+        setTimeout(() => {
+
+            ws.send(JSON.stringify({
+                "coinresult" : coinResult,
+                "userpick" : userPick,
+                "bet" : bet
+            }))
+
+            // const won = coinResult === userPick;
+
+            // if (won) {
+            //     balance += bet;
+
+            //     // console.log("WE ARE IN WON")
+            //     // console.log(bet)
+            //     showResult(`♠  You won! +$${bet.toLocaleString()}`, 'win');
+            // } else {
+            //     balance = Math.max(0, balance - bet);
+            //     showResult(`♦  You lost. −$${bet.toLocaleString()}`, 'lose');
+            // }
+            new Promise(resolve => {
+                resolveFlip = resolve
+            }).then(() => {
+                balanceEl.textContent = `$${balance.toLocaleString()}`;
+                isFlipping = false;
+                flipBtn.disabled = false;
+                document.querySelectorAll('.pick-btn').forEach(b => b.disabled = false);
+            })
+        }, 2250);
+    });
+
+    // ── Helper ───────────────────────────────────────────────────────────────
+    function showResult(msg, type) {
+        resultEl.className = 'result';           // reset
+        void resultEl.offsetWidth;               // reflow
+        resultEl.textContent = msg;
+        resultEl.className = `result ${type} show`;
+    }
+</script>
+
+</body>
+</html>

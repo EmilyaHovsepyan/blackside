@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Watching — {{.Username}}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold:    #c9a84c;
+    --gold-lt: #e8c96a;
+    --bg:      #07080f;
+    --surface: #0e1018;
+    --border:  #1e2233;
+    --text:    #d0d4e8;
+    --muted:   #5a607a;
+    --green:   #2ecc71;
+    --red:     #e74c3c;
+    --green-dim: rgba(46,204,113,0.08);
+    --red-dim:   rgba(231,76,60,0.08);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: linear-gradient(135deg, #0b0d16, #111420);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-shadow: 0 0 20px rgba(201,168,76,0.3);
+  }
+
+  header h1 span { color: var(--text); font-weight: 400; }
+
+  .back-btn {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    padding: 7px 16px;
+    border-radius: 20px;
+    transition: color 0.15s, border-color 0.15s;
+  }
+
+  .back-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+  /* ── Container ── */
+  .container {
+    max-width: 700px;
+    margin: 36px auto;
+    padding: 0 24px;
+  }
+
+  /* ── Player card ── */
+  .player-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .player-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a1e2e, #252a3d);
+    border: 2px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Cinzel', serif;
+    font-size: 1.3rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px rgba(201,168,76,0.15);
+  }
+
+  .player-info { flex: 1; }
+
+  .player-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold-lt);
+    letter-spacing: 1px;
+  }
+
+  .player-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .balance-block { text-align: right; }
+
+  .balance-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .balance-val {
+    font-family: 'Cinzel', serif;
+    font-size: 1.4rem;
+    color: var(--gold);
+    transition: color 0.4s;
+  }
+
+  .balance-val.flash-up   { color: var(--green); }
+  .balance-val.flash-down { color: var(--red); }
+
+  /* ── Live indicator ── */
+  .live-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+
+  .live-text {
+    font-size: 0.7rem;
+    color: var(--green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* ── Feed ── */
+  #feed { display: flex; flex-direction: column; gap: 10px; }
+
+  .bet-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    animation: slideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    border-left: 3px solid transparent;
+  }
+
+  .bet-card.won  { border-left-color: var(--green); background: linear-gradient(90deg, var(--green-dim), var(--surface)); }
+  .bet-card.lost { border-left-color: var(--red);   background: linear-gradient(90deg, var(--red-dim),   var(--surface)); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-icon {
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    width: 36px;
+    text-align: center;
+  }
+
+  .bet-info { flex: 1; }
+
+  .bet-outcome {
+    font-weight: 600;
+    font-size: 0.88rem;
+    letter-spacing: 0.5px;
+  }
+
+  .bet-card.won  .bet-outcome { color: var(--green); }
+  .bet-card.lost .bet-outcome { color: var(--red); }
+
+  .bet-time {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .bet-right { text-align: right; }
+
+  .bet-amount {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    color: var(--text);
+  }
+
+  .bet-card.won  .bet-amount { color: var(--green); }
+  .bet-card.lost .bet-amount { color: var(--red); }
+
+  .bet-balance-after {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  /* ── Empty state ── */
+  .empty {
+    text-align: center;
+    padding: 48px 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+    letter-spacing: 1px;
+  }
+
+  .empty .empty-icon { font-size: 2rem; margin-bottom: 12px; opacity: 0.4; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♠ Casino <span>Admin</span></h1>
+  <a href="/admin" class="back-btn">← Players</a>
+</header>
+
+<div class="container">
+
+  <!-- Player card -->
+  <div class="player-card">
+    <div class="player-avatar" id="avatar">{{slice .Username 0 1}}</div>
+    <div class="player-info">
+      <div class="player-name">{{.Username}}</div>
+      <div class="player-sub">Live Session</div>
+    </div>
+    <div class="balance-block">
+      <div class="balance-label">Balance</div>
+      <div class="balance-val" id="balance-display">—</div>
+    </div>
+  </div>
+
+  <!-- Live feed -->
+  <div class="live-bar">
+    <div class="live-dot"></div>
+    <div class="live-text">Live feed</div>
+  </div>
+
+  <div class="section-label">Bet History</div>
+
+  <div id="feed">
+    <div class="empty" id="empty-state">
+      <div class="empty-icon">♠</div>
+      Waiting for bets...
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const username = "{{.Username}}";
+  const feed     = document.getElementById('feed');
+  const balanceDisplay = document.getElementById('balance-display');
+  let totalBets  = 0;
+
+  const ws = new WebSocket("ws://" + window.location.host + "/ws/" + username);
+
+  ws.onopen = () => console.log("connected to", username);
+
+  ws.onmessage = (event) => {
+    const data = JSON.parse(event.data);
+    if (data.type !== "room_player") return;
+
+    // remove empty state on first bet
+    const empty = document.getElementById('empty-state');
+    if (empty) empty.remove();
+
+    totalBets++;
+
+    // flash balance
+    balanceDisplay.textContent = "$" + data.balance.toLocaleString();
+    balanceDisplay.classList.remove('flash-up', 'flash-down');
+    void balanceDisplay.offsetWidth;
+    balanceDisplay.classList.add(data.won ? 'flash-up' : 'flash-down');
+    setTimeout(() => balanceDisplay.classList.remove('flash-up', 'flash-down'), 800);
+
+    // build card
+    const card = document.createElement('div');
+    card.className = `bet-card ${data.won ? 'won' : 'lost'}`;
+
+    const now = new Date();
+    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    card.innerHTML = `
+      <div class="result-icon">${data.won ? '♠' : '♦'}</div>
+      <div class="bet-info">
+        <div class="bet-outcome">${data.won ? 'WON' : 'LOST'}</div>
+        <div class="bet-time">${time} · bet #${totalBets}</div>
+      </div>
+      <div class="bet-right">
+        <div class="bet-amount">${data.won ? '+' : '−'}$${data.bet.toLocaleString()}</div>
+        <div class="bet-balance-after">balance $${data.balance.toLocaleString()}</div>
+      </div>
+    `;
+
+    feed.prepend(card);
+  };
+</script>
+</body>
+</html>

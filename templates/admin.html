@@ -1,0 +1,278 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Panel</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Inter:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold:    #c9a84c;
+    --gold-lt: #e8c96a;
+    --bg:      #07080f;
+    --surface: #0e1018;
+    --card:    #13161f;
+    --border:  #1e2233;
+    --text:    #d0d4e8;
+    --muted:   #5a607a;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0b0d16, #111420);
+    border-bottom: 1px solid var(--border);
+    padding: 22px 40px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: 1.5rem;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-shadow: 0 0 20px rgba(201,168,76,0.3);
+  }
+
+  header h1 span { color: var(--text); font-weight: 400; }
+
+  .container {
+    max-width: 860px;
+    margin: 40px auto;
+    padding: 0 24px;
+  }
+
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead {
+    background: #0f1220;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    padding: 13px 24px;
+    text-align: left;
+    font-size: 0.68rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  th:last-child { text-align: right; }
+
+  .user-row {
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .user-row:last-child { border-bottom: none; }
+
+  .user-row:hover {
+    background: linear-gradient(90deg, rgba(201,168,76,0.06), transparent);
+  }
+
+  .user-row:hover .uname { color: var(--gold-lt); }
+
+  td {
+    padding: 15px 24px;
+    font-size: 0.88rem;
+  }
+
+  td:last-child { text-align: right; }
+
+  .user-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1a1e2e, #252a3d);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    color: var(--gold);
+    font-weight: 600;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .uname {
+    font-weight: 500;
+    color: var(--text);
+    transition: color 0.15s;
+  }
+
+  .balance {
+    font-family: 'Cinzel', serif;
+    color: var(--gold);
+    font-size: 0.88rem;
+  }
+
+  .arrow { color: var(--muted); }
+
+  /* loader dots */
+  .loader {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 22px;
+  }
+
+  .loader.visible { display: flex; }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: blink 1.2s ease-in-out infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%, 80%, 100% { opacity: 0.2; transform: scale(0.8); }
+    40%           { opacity: 1;   transform: scale(1.1); }
+  }
+
+  #sentinel { height: 1px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♠ Casino <span>Admin</span></h1>
+</header>
+
+<div class="container">
+  <div class="section-label">Players</div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Player</th>
+          <th style="text-align:right">Balance</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="loader" id="loader">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <div id="sentinel"></div>
+  </div>
+</div>
+
+<script>
+  let offset    = 0;
+  let loading   = false;
+  let exhausted = false;
+
+  async function loadUsers() {
+    if (loading || exhausted) return;
+    loading = true;
+    document.getElementById('loader').classList.add('visible');
+
+    const res   = await fetch(`/admin/users?offset=${offset}`);
+    const users = await res.json();
+    const tbody = document.getElementById('tbody');
+
+    users.forEach(user => {
+      const tr = document.createElement('tr');
+      tr.className = 'user-row';
+      tr.innerHTML = `
+        <td>
+          <div class="user-cell">
+            <div class="avatar">${user.username[0]}</div>
+            <span class="uname">${user.username}</span>
+          </div>
+        </td>
+        <td><span class="balance">$${user.balance.toLocaleString()}</span></td>
+        <td><span class="arrow">›</span></td>
+      `;
+      tr.addEventListener('click', () => {
+        // const ws = new WebSocket("ws://" + window.location.host + "/ws/" + user.username);
+        // ws.onopen = () => console.log("connected to", user.username);
+
+        // ws.onmessage = (event) => {
+
+        //     const data = JSON.parse(event.data);
+
+        //     console.log(data.message);
+
+        //     // update admin page UI here
+
+        // };
+
+        window.location.href = "/userlive?username=" + user.username 
+        
+      });
+      tbody.appendChild(tr);
+    });
+
+    offset += users.length;
+    if (users.length < 8) exhausted = true;
+
+    document.getElementById('loader').classList.remove('visible');
+    loading = false;
+  }
+
+  const observer = new IntersectionObserver(entries => {
+    if (entries[0].isIntersecting) loadUsers();
+  }, { threshold: 0.1 });
+
+  observer.observe(document.getElementById('sentinel'));
+</script>
+</body>
+</html>
